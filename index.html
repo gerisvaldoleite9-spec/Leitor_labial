@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>Leitor Labial AI — Protótipo</title>
+<style>
+:root{color-scheme:dark;--cyan:#24d9ff;--bg:#07111f;--panel:#0d1b2d;--muted:#9db2c9}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#12304a 0,#07111f 55%);color:#eef8ff;font:16px system-ui, sans-serif;min-height:100vh}
+main{max-width:760px;margin:auto;padding:22px 16px 40px}
+header{text-align:center;margin:8px 0 22px}h1{font-size:clamp(27px,7vw,42px);letter-spacing:1px;margin:0;color:var(--cyan)}header p{color:var(--muted);margin:7px 0}
+.panel{background:linear-gradient(145deg,#10243a,#091522);border:1px solid #1b4562;border-radius:20px;padding:14px;margin:14px 0;box-shadow:0 12px 35px #0005}
+.camera{position:relative;overflow:hidden;background:#02070c;border-radius:15px;aspect-ratio:4/3;display:grid;place-items:center}
+video{width:100%;height:100%;object-fit:cover;display:none;transform:scaleX(-1)}
+.placeholder{color:#7f9bb5;text-align:center;padding:20px}.frame{position:absolute;width:58%;height:30%;left:21%;top:43%;border:2px solid var(--cyan);border-radius:16px;box-shadow:0 0 20px #24d9ff55;pointer-events:none;display:none}
+.frame:before,.frame:after{content:"";position:absolute;width:18px;height:18px;border-color:#fff;border-style:solid}
+.frame:before{top:-2px;left:-2px;border-width:3px 0 0 3px}.frame:after{bottom:-2px;right:-2px;border-width:0 3px 3px 0}
+.status{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:14px;margin:12px 2px}
+.dot{width:9px;height:9px;border-radius:50%;background:#73869b}.dot.on{background:#39e58c;box-shadow:0 0 12px #39e58c}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{border:0;border-radius:12px;padding:13px 16px;font-weight:700;background:var(--cyan);color:#00121b;flex:1;min-width:130px}
+button.secondary{background:#1a3048;color:#e9f7ff;border:1px solid #31516c}
+button:disabled{opacity:.45}
+h2{font-size:18px;margin:2px 0 10px}.result{font-size:22px;line-height:1.35;min-height:58px;padding:15px;background:#06101b;border:1px solid #1c3c55;border-radius:13px}
+small,.note{color:var(--muted);line-height:1.5}.note{font-size:13px;margin-top:12px}
+textarea{width:100%;min-height:76px;margin-top:10px;border-radius:12px;background:#06101b;border:1px solid #31516c;color:white;padding:12px;font:inherit}
+.tag{display:inline-block;color:#8cecff;border:1px solid #24536b;border-radius:99px;padding:5px 10px;font-size:12px;margin-bottom:9px}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="tag">PROTÓTIPO EXPERIMENTAL</div>
+ <h1>LEITOR LABIAL AI</h1>
+ <p>Visualização da câmera e área de acompanhamento dos lábios</p>
+</header>
+<section class="panel">
+ <div class="camera">
+  <video id="video" autoplay playsinline muted></video>
+  <div class="placeholder" id="placeholder">📷<br><br>Ative a câmera para iniciar a visualização.</div>
+  <div class="frame" id="frame"></div>
+ </div>
+ <div class="status"><span class="dot" id="dot"></span><span id="status">Câmera desligada</span></div>
+ <div class="actions">
+  <button id="start">Ativar câmera</button>
+  <button class="secondary" id="stop" disabled>Desligar</button>
+ </div>
+ <p class="note">A moldura é apenas uma guia visual. Este protótipo ainda não possui um modelo de IA capaz de reconhecer fala pelos movimentos da boca.</p>
+</section>
+<section class="panel">
+ <h2>Texto interpretado</h2>
+ <div class="result" id="result">Aguardando entrada…</div>
+ <label for="manual"><small>Área de teste: digite uma frase para simular o resultado</small></label>
+ <textarea id="manual" placeholder="Digite uma frase de exemplo…"></textarea>
+ <div class="actions"><button class="secondary" id="show">Mostrar frase de teste</button><button class="secondary" id="clear">Limpar</button></div>
+ <p class="note">Importante: leitura labial é incerta mesmo com IA especializada. Muitas palavras têm movimentos da boca parecidos; não use este protótipo para tomar decisões importantes nem para presumir o que alguém disse.</p>
+</section>
+</main>
+<script>
+const video=document.getElementById('video'), start=document.getElementById('start'), stop=document.getElementById('stop');
+const status=document.getElementById('status'), dot=document.getElementById('dot'), placeholder=document.getElementById('placeholder'), frame=document.getElementById('frame');
+let stream=null;
+start.onclick=async()=>{
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+  video.srcObject=stream; video.style.display='block'; placeholder.style.display='none'; frame.style.display='block';
+  status.textContent='Câmera ativa — acompanhamento visual'; dot.classList.add('on'); start.disabled=true; stop.disabled=false;
+ }catch(e){status.textContent='Não foi possível acessar a câmera. Verifique a permissão e use HTTPS.';}
+};
+stop.onclick=()=>{
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+ video.srcObject=null;video.style.display='none';placeholder.style.display='block';frame.style.display='none';
+ status.textContent='Câmera desligada';dot.classList.remove('on');start.disabled=false;stop.disabled=true;
+};
+document.getElementById('show').onclick=()=>{const v=document.getElementById('manual').value.trim();document.getElementById('result').textContent=v||'Digite uma frase para testar.';};
+document.getElementById('clear').onclick=()=>{document.getElementById('manual').value='';document.getElementById('result').textContent='Aguardando entrada…';};
+window.addEventListener('pagehide',()=>{if(stream)stream.getTracks().forEach(t=>t.stop());});
+</script>
+</body>
+</html>
